@@ -1,6 +1,6 @@
 {
   "name": "RealScribe Studio",
-  "description": "Multi-Speed Handwriting Cloner & Physics Page Compositor using HTML5 Canvas adaptive ink extraction, Gemini Vision segmentation, IndexedDB glyph vault, hierarchical N-gram synthesis, and photorealistic page rendering.",
+  "description": "Local handwriting extraction, composition and PDF export.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

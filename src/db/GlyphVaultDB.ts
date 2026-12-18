@@ -74,6 +74,8 @@ export class GlyphVaultDB {
         const req = store.getAll();
         req.onsuccess = () => {
           const items: GlyphSample[] = req.result || [];
+          // Keep seeded choices stable after IndexedDB returns records in key order.
+          items.sort((a: GlyphSample, b: GlyphSample) => a.createdAt - b.createdAt);
           for (const item of items) {
             this.memoryMirror.set(item.id, item);
           }
@@ -124,10 +126,6 @@ export class GlyphVaultDB {
       createdAt: s.createdAt || now + idx,
     }));
 
-    for (const s of fullSamples) {
-      this.memoryMirror.set(s.id, s);
-    }
-
     if (db && fullSamples.length > 0) {
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -140,6 +138,7 @@ export class GlyphVaultDB {
       });
     }
 
+    for (const s of fullSamples) this.memoryMirror.set(s.id, s);
     return fullSamples;
   }
 

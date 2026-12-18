@@ -20,8 +20,7 @@ export interface UploadedHandwritingSheet {
   id: string;
   name: string;
   style: HandwritingSpeed;
-  originalDataUrl: string;
-  cleanInkDataUrl?: string;
+  registered: boolean;
   width: number;
   height: number;
   detectedInkColor: [number, number, number];
@@ -41,14 +40,13 @@ export interface SlicedLineStrip {
   height: number;
   baselineY: number; // Relative to line strip top (0..height)
   cleanInkDataUrl: string;
-  rulerAnnotatedDataUrl: string;
   transcription?: string;
   extractedCount: number;
   status: 'ready' | 'analyzing' | 'done' | 'error';
   errorMessage?: string;
 }
 
-export interface GeminiLineExtractionResult {
+export interface LineAlignment {
   line_transcription: string;
   words: Array<{
     text: string;
@@ -81,6 +79,7 @@ export interface SynthesizedWordUnit {
   tokens: SynthesizedGlyphToken[];
   totalWidth: number;
   isMistakeInjected?: boolean;
+  erasedLetter?: GlyphSample;
 }
 
 export type PaperBackgroundStyle = 'blank_textured' | 'college_ruled' | 'engineering_grid' | 'custom_photo';
@@ -102,7 +101,8 @@ export interface PagePhysicsConfig {
   lineTiltMaxDeg: number; // ±0.8 deg in normal, ±2.2 deg in very_fast
   microRotationMaxDeg: number; // ±2.5 deg
   microScaleJitter: number; // 0.95x - 1.05x
-  mistakeProbabilityPct: number; // 0% to 5% chance per line
+  correctionStyle: 'erase' | 'strike';
+  mistakeProbabilityPct: number;
   inkPressureDropoff: number; // 0 to 1
   lightingVignetteIntensity: number; // 0 to 1
   cameraLensBlurPx: number; // e.g., 0.4px

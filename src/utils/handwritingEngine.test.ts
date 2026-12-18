@@ -93,7 +93,7 @@ test('Module 3B: refineCropWithInkValleys snaps to local vertical minimum and co
     }
   }
 
-  // Suppose Gemini gave slightly noisy bounds for char 2: xmin=310 (31px, inside char 1 edge), xmax=580 (58px)
+  // Start with slightly noisy bounds for char 2: xmin=310 (31px, inside char 1 edge), xmax=580 (58px)
   const refined = refineCropWithInkValleys(rgba, lineWidth, lineHeight, lineBaselineY, 310, 580, 8);
   assert.ok(refined !== null);
   // Left cut should have snapped into the empty valley around x=33..37 and trimmed to x=36..37
