@@ -1,5 +1,5 @@
 import {
-  GeminiLineExtractionResult,
+  LineAlignment,
   GlyphSample,
   GlyphType,
   HandwritingSpeed,
@@ -292,7 +292,7 @@ export interface RefinedCropBox {
 
 /**
  * Step 3B: JS Ink-Valley Refiner
- * Given Gemini's 0..1000 normalized [xmin, xmax] interval on a line strip,
+ * Given a 0..1000 normalized [xmin, xmax] interval on a line strip,
  * scans ±searchRadiusPx (±12px by default) around the target pixel X coordinates
  * to snap the cut to the local minimum vertical ink density (whitespace or thin join stroke).
  * Then trims empty top/bottom transparent padding while recording exact `baselineOffset`.
@@ -427,7 +427,7 @@ export function alignTranscriptionToInk(
   lineWidth: number,
   lineHeight: number,
   transcription: string
-): GeminiLineExtractionResult {
+): LineAlignment {
   const cleanLine = transcription.trim();
   const rawWords = cleanLine.split(/\s+/).filter(Boolean);
   if (!cleanLine || rawWords.length === 0 || lineWidth <= 4) {
@@ -531,8 +531,8 @@ export function alignTranscriptionToInk(
   const toNorm = (xPx: number): number =>
     Math.max(0, Math.min(1000, Math.round((xPx / Math.max(1, lineWidth - 1)) * 1000)));
 
-  const wordsOut: GeminiLineExtractionResult['words'] = [];
-  const segmentsOut: GeminiLineExtractionResult['segments'] = [];
+  const wordsOut: LineAlignment['words'] = [];
+  const segmentsOut: LineAlignment['segments'] = [];
 
   for (let wIdx = 0; wIdx < N; wIdx++) {
     const token = rawWords[wIdx];
@@ -540,7 +540,7 @@ export function alignTranscriptionToInk(
     const span = Math.max(token.length * 2, b - a);
 
     const strippedWord = token.replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g, '');
-    if (strippedWord.length >= 2) {
+    if (strippedWord.length >= 2 && strippedWord === token) {
       wordsOut.push({
         text: strippedWord,
         xmin: toNorm(a),
@@ -879,6 +879,7 @@ export function synthesizeWordHierarchical(
     const kern = cursor === 0 || isPunct ? 0 : baseKerning;
 
     if (charSamples.length > 0) {
+      if (charSamples[0].source === 'starter') missingCharactersSet.add(ch);
       const sample = pickNonRepeatingSample(charSamples, `char:${ch}`);
       tokens.push({
         text: ch,
