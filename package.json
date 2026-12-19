@@ -13,6 +13,8 @@
     "test:scans": "node verify-scans.mjs"
   },
   "dependencies": {
+    "@rustors/model-ppocrv5-mobile": "0.3.2",
+    "@rustors/web": "0.4.1",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "jspdf": "^4.2.1",

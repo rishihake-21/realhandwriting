@@ -47,3 +47,13 @@ test('punctuation cannot contaminate a whole-word sample', () => {
   assert.equal(result.words.length, 0);
   assert.ok(result.segments.some(s => s.text === '.' && s.type === 'punctuation'));
 });
+
+test('a tiny ink fragment cannot supply overlapping copies of an OCR token', () => {
+  const pixels = new Uint8ClampedArray(80 * 20 * 4);
+  for (let x = 0; x < 80; x++) {
+    if (x < 3 || x > 35) pixels[x * 4 + 3] = 255;
+  }
+  const result = alignTranscriptionToInk(pixels, 80, 20, 'letter ink');
+  assert.deepEqual(result.words.map(w => w.text), ['ink']);
+  assert.ok(!result.segments.some(s => s.text === 't'));
+});

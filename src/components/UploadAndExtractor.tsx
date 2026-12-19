@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { glyphVault } from '../db/GlyphVaultDB';
-import type { HandwritingSpeed } from '../types';
+import type { HandwritingSpeed, SlicedLineStrip } from '../types';
 import { alignLine, scanFile, type Scan } from '../utils/scan';
 
 export function UploadAndExtractor({ onSaved }: { onSaved: () => Promise<void> }) {
@@ -13,7 +13,15 @@ export function UploadAndExtractor({ onSaved }: { onSaved: () => Promise<void> }
   const [omit, setOmit] = useState(new Set<string>());
   const selected = scans[index];
   const count = scans.flatMap(s => s.crops).filter(c => !omit.has(c.id)).length;
-  const labelled = scans.some(s => s.sheet.slicedLines.some(line => line.transcription?.trim()));
+
+  function editLine(i: number, transcription: string, image: HTMLImageElement) {
+    const lines = selected.sheet.slicedLines.slice();
+    const line = { ...lines[i], transcription, confidence: undefined };
+    lines[i] = line;
+    const crops = selected.crops.filter(c => c.lineId !== line.id);
+    if (transcription.trim()) crops.push(...alignLine(line, selected.sheet.detectedInkColor, image));
+    setScans(scans.map(s => s === selected ? { sheet: { ...s.sheet, slicedLines: lines }, crops } : s));
+  }
 
   async function open(files: File[]) {
     if (!files.length) return;
@@ -39,11 +47,6 @@ export function UploadAndExtractor({ onSaved }: { onSaved: () => Promise<void> }
     setError('');
     try {
       const crops = scans.flatMap(s => s.crops).filter(c => !omit.has(c.id));
-      for (const { sheet } of scans) {
-        for (const line of sheet.slicedLines) {
-          if (line.transcription?.trim()) crops.push(...await alignLine(line, sheet.detectedInkColor));
-        }
-      }
       if (!crops.length) throw Error('No ink found in the selected lines.');
       await glyphVault.addSamplesBatch(crops);
       await onSaved();
@@ -60,7 +63,7 @@ export function UploadAndExtractor({ onSaved }: { onSaved: () => Promise<void> }
     <div className="rounded-xl border border-slate-200 bg-white p-6 flex flex-wrap items-center justify-between gap-5">
       <div className="max-w-xl space-y-2">
         <h2 className="text-2xl font-semibold tracking-tight">Import handwriting</h2>
-        <p className="text-sm text-slate-600">Select both original PDFs together for automatic matching. For other scans, type the lines you want to use. Only the samples you save go into your browser library.</p>
+        <p className="text-sm text-slate-600">Choose PDFs or photos to recognize English handwriting in your browser. Check the suggested text before saving. Only the samples you save go into your browser library.</p>
       </div>
       <div className="flex flex-wrap gap-3 text-sm">
         <select aria-label="Writing speed" className="border border-slate-200 rounded-lg px-3 py-2" value={style}
@@ -83,13 +86,13 @@ export function UploadAndExtractor({ onSaved }: { onSaved: () => Promise<void> }
           className={'border text-sm w-full text-left p-3 rounded-lg break-words ' + (index === i ? 'bg-indigo-50 border-indigo-400' : 'bg-white border-slate-200')}
           onClick={() => setIndex(i)}>
           {sheet.name}
-          <div className="text-xs text-slate-500 mt-1">{sheet.slicedLines.length} lines · {crops.length} matches · {sheet.style.replace('_', ' ')}</div>
+          <div className="text-xs text-slate-500 mt-1">{sheet.slicedLines.length} lines · {crops.filter(c => !omit.has(c.id)).length} matches · {sheet.style.replace('_', ' ')}</div>
         </button>)}
         <button className="w-full text-sm font-semibold text-white bg-indigo-600 rounded-lg py-3 disabled:opacity-40"
-          disabled={!!status || (!count && !labelled)} onClick={save}>Save samples and write</button>
+          disabled={!!status || !count} onClick={save}>Save samples and write</button>
       </aside>
       <div className="space-y-4 rounded-xl bg-white p-5 border border-slate-200 min-w-0">
-        {selected.sheet.registered && <>
+        {selected.crops.length > 0 && <>
           <h3 className="font-semibold">Matched handwriting</h3>
           <p className="text-sm text-slate-600">Select a sample to exclude it. Select it again to restore it.</p>
           <div className="flex flex-wrap gap-2 max-h-[420px] overflow-auto">
@@ -104,20 +107,31 @@ export function UploadAndExtractor({ onSaved }: { onSaved: () => Promise<void> }
             </button>)}
           </div>
         </>}
-        <h3 className="font-semibold">{selected.sheet.registered ? 'Optional extra lines' : 'Label a few lines'}</h3>
-        <p className="text-sm text-slate-600">Use clear lines with visible gaps between words. Include punctuation and skip headings, tables or crossed-out words. Blank lines are ignored.</p>
+        <h3 className="font-semibold">{selected.sheet.registered ? 'Optional extra lines' : 'Review recognized text'}</h3>
+        <p className="text-sm text-slate-600">Correct any mistakes, including punctuation. Clear a line to skip it. Type any missing text beneath the ink.</p>
+        {selected.sheet.errorMessage && <p role="alert">{selected.sheet.errorMessage}</p>}
         {!selected.sheet.slicedLines.length && <p>No lines detected. Try a closer, brighter scan.</p>}
-        {selected.sheet.slicedLines.map((line, i) => <div key={line.id} className="space-y-2 border-t border-slate-100 py-2">
-          <img className="w-full" src={line.cleanInkDataUrl} alt={'Ink from line ' + (i+1)}/>
-          <input className="border border-slate-200 w-full rounded-md p-2 text-sm" value={line.transcription ?? ''}
-            aria-label={'Transcript ' + (i+1)} placeholder="Type the line exactly as written" disabled={!!status}
-            maxLength={200} onChange={e => {
-              const lines = selected.sheet.slicedLines.slice();
-              lines[i] = { ...line, transcription: e.target.value };
-              setScans(scans.map(s => s === selected ? { ...s, sheet: { ...s.sheet, slicedLines: lines } } : s));
-            }}/>
-        </div>)}
+        {selected.sheet.slicedLines.map((line, i) => <Transcript key={line.id} line={line}
+          disabled={!!status} onEdit={(text, image) => editLine(i, text, image)}/>)}
       </div>
     </div>}
+  </div>;
+}
+
+function Transcript({ line, disabled, onEdit }: {
+  line: SlicedLineStrip;
+  disabled: boolean;
+  onEdit: (text: string, image: HTMLImageElement) => void;
+}) {
+  const image = useRef<HTMLImageElement>(null);
+  const [ready, setReady] = useState(false);
+  return <div className="space-y-2 border-t border-slate-100 py-2">
+    <img ref={image} onLoad={() => setReady(true)} className="max-w-full max-h-24"
+      src={line.cleanInkDataUrl} alt={'Ink from line ' + (line.lineIndex + 1)}/>
+    {line.confidence !== undefined && line.confidence < 0.9 &&
+      <p className="text-xs text-amber-800">Low confidence · Check this line</p>}
+    <input className="border border-slate-200 w-full rounded-md p-2 text-sm" value={line.transcription ?? ''}
+      aria-label={'Transcript ' + (line.lineIndex + 1)} placeholder="Type the line exactly as written"
+      disabled={disabled || !ready} maxLength={200} onChange={e => onEdit(e.target.value, image.current!)}/>
   </div>;
 }

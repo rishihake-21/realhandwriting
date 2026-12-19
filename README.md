@@ -21,9 +21,11 @@ Open the loopback URL printed by Vite. Keep the development server on your compu
 
 ## Import scans
 
-Select both original PDFs together using **Import scans**. PDF.js renders each page locally. The app recognizes the exact file bytes by SHA-256 and uses reviewed letter boundaries in `src/utils/calibration.ts`. It measures ink color and opacity, suppresses ruling, trims blank space and stores crops with baseline offsets. Select any unwanted samples to exclude them before saving. Importing the same samples again at the same speed updates them.
+Choose one or more unlocked PDFs or photos in **Import scans**. PDF.js renders each page locally. For unfamiliar scans, including recompressed copies, the app straightens slight tilts and runs the English PP-OCRv5 mobile detector and recognizer in a browser worker. The model and WebAssembly runtime load from this site on demand (about 16 MB before compression). The two original assignments still use reviewed letter boundaries in `src/utils/calibration.ts` when their SHA-256 hashes match.
 
-Other PDFs, recompressed copies and images use local line detection. Type the exact text beneath a few clear lines. The app looks for gaps between words and fits the letter boundaries to the ink. Skip lines with tables, severe skew or overlapping text. Use **Library** to check results, remove bad cuts, adjust baselines or draw missing letters. Samples are combined into one browser library per origin. Use separate browser profiles for different writers.
+Review the suggested text against each ink strip before saving. Recognition can misread handwriting and printed labels, especially on crowded or heavily slanted pages. Correct the text to regenerate its word and letter samples, or clear it to skip the strip. Uncertain lines may be left blank for manual transcription. Select individual samples to exclude them. Only saved samples enter the browser library. Reimporting identical samples at the same speed updates them.
+
+Use **Library** to check results, remove bad cuts, adjust baselines or draw missing letters. Samples are combined into one browser library per origin. Use separate browser profiles for different writers.
 
 Whole words and letter groups take priority over individual letters. Missing characters use a bundled font or system fallback. Scans capture the appearance of ink. They do not record stroke order, timing or physical pressure. Corrections and variation are simulated.
 
@@ -33,4 +35,4 @@ Whole words and letter groups take priority over individual letters. Missing cha
 - `npm run lint` runs TypeScript.
 - `npm run build` generates the static site in `dist/`. Serve it on localhost or HTTPS so the Web Crypto API is available.
 
-After building, run `npm run test:scans -- "path/to/first.pdf" "path/to/second.pdf"` with the two originals. This checks the production app in a temporary Chrome profile and blocks external requests. Set `BROWSER_CHANNEL=msedge` to use Edge instead. Set `SAVE_PROFILE=1` to regenerate the local development profile and preview PDF, replacing the previous copies.
+After building, run `npm run test:scans -- "path/to/first.pdf" "path/to/second.pdf"` with the two originals. This tests the original imports, a generated image-only PDF, transcript edits and a blank page in the production app in a temporary Chrome profile and blocks external requests. Set `BROWSER_CHANNEL=msedge` to use Edge instead or set `CHROMIUM_PATH` to your Chromium executable. Set `SAVE_PROFILE=1` to regenerate the local development profile and preview PDF, replacing the previous copies.

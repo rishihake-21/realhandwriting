@@ -41,6 +41,7 @@ export interface SlicedLineStrip {
   baselineY: number; // Relative to line strip top (0..height)
   cleanInkDataUrl: string;
   transcription?: string;
+  confidence?: number;
   extractedCount: number;
   status: 'ready' | 'analyzing' | 'done' | 'error';
   errorMessage?: string;

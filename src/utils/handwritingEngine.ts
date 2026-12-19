@@ -537,7 +537,10 @@ export function alignTranscriptionToInk(
   for (let wIdx = 0; wIdx < N; wIdx++) {
     const token = rawWords[wIdx];
     const { a, b } = wordSpansPx[wIdx];
-    const span = Math.max(token.length * 2, b - a);
+    // A stray dot or a missed word space can leave an OCR token with
+    // too little ink for distinct cuts. Never reuse one sliver for many letters.
+    if (token.length > 1 && b - a < token.length * 2) continue;
+    const span = b - a;
 
     const strippedWord = token.replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g, '');
     if (strippedWord.length >= 2 && strippedWord === token) {
